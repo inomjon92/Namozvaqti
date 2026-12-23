@@ -532,9 +532,11 @@ public class MainActivity extends Activity {
 
         add(v, duaCard("\u263E  Saharlik duosi (niyat)",
                 "Navaytu an asuma sovma shahri ramazona minal fajri ilal mag'ribi, xolisan lillahi ta'ala. Allohu akbar.",
+                "Ramazon oyining ro'zasini subhdan to kun botguncha tutmoqni niyat qildim. Xolis Alloh taolo uchun. Allohu akbar.",
                 new int[]{0xFF1A2A6C, 0xFF2E3F8F}, Color.WHITE, 0xFFFFE08A), 14);
         add(v, duaCard("\u2600  Iftorlik duosi",
                 "Allohumma laka sumtu va bika amantu va 'alayka tavakkaltu va 'ala rizqika aftartu, fag'firli ya G'offaru ma qoddamtu va ma axxortu.",
+                "Allohim, ushbu ro'zamni Sen uchun tutdim, Senga iymon keltirdim, Senga tavakkal qildim va bergan rizqing bilan iftor qildim. Ey gunohlarni mag'firat qiluvchi Zot, mening avvalgi va keyingi gunohlarimni kechirgil.",
                 new int[]{0xFFFFE3A3, 0xFFFFC46B}, 0xFF3A2200, 0xFF7A3E00), 12);
 
         add(v, heading("Barcha kunlar"), 12);
@@ -593,7 +595,7 @@ public class MainActivity extends Activity {
     }
 
     /** Duo kartasi: o'z rangli gradient foni bilan (saharlik - tungi ko'k, iftor - shom tusi). */
-    private View duaCard(String title, String body, int[] colors, int textColor, int titleColor) {
+    private View duaCard(String title, String body, String meaning, int[] colors, int textColor, int titleColor) {
         LinearLayout c = ui.vbox();
         android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                 android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors);
@@ -605,6 +607,16 @@ public class MainActivity extends Activity {
         TextView t = ui.text(body, 23, textColor, false);
         t.setLineSpacing(0, 1.25f);
         add(c, t, 10);
+        View line = new View(this);
+        line.setBackgroundColor(titleColor);
+        line.setAlpha(0.5f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(2));
+        lp.topMargin = ui.dp(14);
+        c.addView(line, lp);
+        add(c, ui.text("Ma'nosi:", 21, titleColor, true), 10);
+        TextView m = ui.text(meaning, 22, textColor, false);
+        m.setLineSpacing(0, 1.25f);
+        add(c, m, 4);
         return c;
     }
 

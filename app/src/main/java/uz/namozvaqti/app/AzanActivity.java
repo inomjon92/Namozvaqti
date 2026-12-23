@@ -58,7 +58,7 @@ public class AzanActivity extends Activity {
         root.addView(ui.text(prayer < 0 ? "Namoz vaqtlari" : Calc.alertTitle(prayer, today), 44, Color.WHITE, true, Gravity.CENTER));
         if (prayer >= 0) {
             int[] t = Calc.times(this, today);
-            int m = prayer == Calc.SAHAR ? t[PrayTimes.FAJR] : prayer == Calc.IFTOR ? t[PrayTimes.MAGHRIB] : t[prayer];
+            int m = prayer == Calc.SAHAR ? t[PrayTimes.FAJR] : Calc.alertMinutes(prayer, t);
             if (prayer == Calc.SAHAR) root.addView(ui.text("Og'iz yopish:", 28, Color.WHITE, false, Gravity.CENTER));
             root.addView(ui.text(Calc.hhmm(m), 80, Color.WHITE, true, Gravity.CENTER));
         }

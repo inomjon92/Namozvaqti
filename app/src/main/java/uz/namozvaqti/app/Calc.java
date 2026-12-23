@@ -15,7 +15,15 @@ public final class Calc {
 
     public static final String[] NAMES = {"Bomdod", "Quyosh", "Peshin", "Asr", "Shom", "Xufton"};
     /** Ogohlantirishlar: 6 ta namoz vaqti + Ramazonda saharlik va iftor. */
-    public static final int SAHAR = 6, IFTOR = 7, ALERTS = 8;
+    public static final int SAHAR = 6, IFTOR = 7, ZUHO = 8, ALERTS = 9;
+    /** Zuho: quyosh chiqqandan 20 daqiqa keyin kiradi, Peshindan 10 daqiqa oldin tugaydi. */
+    public static final int ZUHO_AFTER_SUNRISE = 20, ZUHO_END_BEFORE_DHUHR = 10;
+    /** Bosh sahifadagi tartib: Bomdod, Quyosh, Zuho, Peshin, Asr, Shom, Xufton. */
+    public static final int[] DISPLAY_ORDER = {0, 1, ZUHO, 2, 3, 4, 5};
+
+    public static int zuhoEnd(int[] t) {
+        return t[PrayTimes.DHUHR] - ZUHO_END_BEFORE_DHUHR;
+    }
     /** Saharlik eslatmasi Bomdoddan necha daqiqa oldin. */
     public static final int SAHAR_BEFORE = 30;
     public static final String[] MONTHS = {"yanvar", "fevral", "mart", "aprel", "may", "iyun", "iyul",
@@ -72,6 +80,7 @@ public final class Calc {
     public static String alertName(int i) {
         if (i == SAHAR) return "Saharlik";
         if (i == IFTOR) return "Iftor";
+        if (i == ZUHO) return "Zuho";
         return NAMES[i];
     }
 
@@ -79,12 +88,14 @@ public final class Calc {
     public static int alertMinutes(int i, int[] t) {
         if (i == SAHAR) return t[PrayTimes.FAJR] - SAHAR_BEFORE;
         if (i == IFTOR) return t[PrayTimes.MAGHRIB];
+        if (i == ZUHO) return t[PrayTimes.SUNRISE] + ZUHO_AFTER_SUNRISE;
         return t[i];
     }
 
     public static String alertTitle(int i, Calendar day) {
         if (i == SAHAR) return "Saharlik tugashiga " + SAHAR_BEFORE + " daqiqa qoldi";
         if (i == IFTOR) return "Iftor vaqti bo'ldi";
+        if (i == ZUHO) return "Zuho namozi vaqti kirdi";
         if (i == PrayTimes.SUNRISE) return "Quyosh chiqdi";
         return name(i, day) + " namozi vaqti kirdi";
     }

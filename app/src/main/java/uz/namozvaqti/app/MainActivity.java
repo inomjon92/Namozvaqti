@@ -291,20 +291,25 @@ public class MainActivity extends Activity {
         card.setContentDescription("Keyingi namoz " + Calc.name(cn[1], nextDay) + ", soat " + Calc.hhmm(tn[cn[1]]));
         add(v, card, 14);
 
-        // 6 ta vaqt ro'yxati.
+        // Vaqtlar ro'yxati (Zuho bilan).
         int mins = now.get(Calendar.HOUR_OF_DAY) * 60 + now.get(Calendar.MINUTE);
-        for (int i = 0; i < PrayTimes.COUNT; i++) {
-            boolean isCurrent = i == cn[0];
-            boolean past = t[i] <= mins && !isCurrent;
+        int zStart = Calc.alertMinutes(Calc.ZUHO, t), zEnd = Calc.zuhoEnd(t);
+        for (int i : Calc.DISPLAY_ORDER) {
+            boolean zuho = i == Calc.ZUHO;
+            int start = zuho ? zStart : t[i];
+            boolean isCurrent = zuho ? (mins >= zStart && mins < zEnd) : i == cn[0];
+            boolean past = (zuho ? zEnd <= mins : t[i] <= mins) && !isCurrent;
             LinearLayout row = ui.hbox();
             row.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10));
             row.setBackground(isCurrent ? ui.rounded(ui.surface, ui.border, 4, 16) : ui.rounded(ui.bg, ui.surface, 2, 16));
             LinearLayout left = ui.vbox();
-            left.addView(ui.text(Calc.name(i, now), 28, past ? ui.sub : ui.text, isCurrent));
+            left.addView(ui.text(zuho ? "Zuho" : Calc.name(i, now), 28, past ? ui.sub : ui.text, isCurrent));
+            if (zuho) left.addView(ui.text(Calc.hhmm(zEnd) + " gacha", 20, ui.sub, false));
             if (isCurrent) left.addView(ui.text("HOZIR", 20, ui.accentText, true));
             row.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            row.addView(ui.text(Calc.hhmm(t[i]), 36, past ? ui.sub : ui.text, true, Gravity.END));
-            row.setContentDescription(Calc.name(i, now) + ", soat " + Calc.hhmm(t[i]) + (isCurrent ? ", hozirgi vaqt" : ""));
+            row.addView(ui.text(Calc.hhmm(start), 36, past ? ui.sub : ui.text, true, Gravity.END));
+            row.setContentDescription((zuho ? "Zuho" : Calc.name(i, now)) + ", soat " + Calc.hhmm(start)
+                    + (zuho ? ", " + Calc.hhmm(zEnd) + " gacha" : "") + (isCurrent ? ", hozirgi vaqt" : ""));
             LinearLayout box = ui.vbox();
             box.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(12));
             box.setBackground(row.getBackground());
@@ -769,6 +774,7 @@ public class MainActivity extends Activity {
         if (prayer == PrayTimes.DHUHR) title += " / Juma";
         if (prayer == Calc.SAHAR) title += " (Ramazonda, Bomdoddan " + Calc.SAHAR_BEFORE + " daqiqa oldin)";
         if (prayer == Calc.IFTOR) title += " (Ramazonda, Shom vaqtida)";
+        if (prayer == Calc.ZUHO) title += " (quyosh chiqqandan " + Calc.ZUHO_AFTER_SUNRISE + " daqiqa keyin)";
         card.addView(ui.text(title, 26, ui.text, true));
         int mode = prefs.mode(prayer);
         add(card, ui.button("Holati: " + MODE_LABELS[mode], mode == Prefs.MODE_SOUND, new View.OnClickListener() {

@@ -5,6 +5,7 @@ Keksalar uchun Android namoz vaqtlari ilovasi: katta shrift, yuqori kontrast, od
 ## Imkoniyatlar
 
 - O'zbekiston bo'yicha 14 hudud va ~50 shahar, Hanafiy usulida hisoblash (Bomdod/Xufton 15°), har bir vaqtni daqiqaga to'g'rilash.
+- Zuho vaqti (quyosh chiqqandan 20 daqiqa keyin, Peshindan 10 daqiqa oldingacha), eslatmasi bilan.
 - Bosh sahifa: keyingi namoz katta raqamlarda va qolgan vaqt, bugungi 6 vaqt, ovoz bilan o'qib berish.
 - Oylik jadval, Ro'za taqvimi (har yili hijriy kalendardan o'zi hisoblanadi, ±1 kun tuzatish), duolar.
 - Ramazonda saharlik (Bomdoddan 30 daqiqa oldin) va iftor eslatmalari namoz vaqtlari kabi: qo'ng'iroqcha va ovoz tanlash.

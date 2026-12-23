@@ -43,7 +43,7 @@ public final class Scheduler {
             int[] t = Calc.times(ctx, day);
             boolean inRamadan = ram.indexOf(day) >= 0;
             for (int i = 0; i < Calc.ALERTS; i++) {
-                if (i >= PrayTimes.COUNT && !inRamadan) continue;
+                if ((i == Calc.SAHAR || i == Calc.IFTOR) && !inRamadan) continue;
                 if (p.mode(i) == Prefs.MODE_OFF) continue;
                 out.add(new Event(Calc.at(day, Calc.alertMinutes(i, t)), TYPE_ALERT, i));
                 if (i < PrayTimes.COUNT && p.reminder() > 0) {
@@ -68,7 +68,7 @@ public final class Scheduler {
         List<Event> res = new ArrayList<>();
         for (Event e : events(ctx)) {
             if (Math.abs(e.time - time) < 30000) {
-                if (e.alert >= PrayTimes.COUNT) res.add(0, e);
+                if (e.alert == Calc.SAHAR || e.alert == Calc.IFTOR) res.add(0, e);
                 else res.add(e);
             }
         }

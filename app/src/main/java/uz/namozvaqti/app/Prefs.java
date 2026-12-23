@@ -12,9 +12,9 @@ public final class Prefs {
     public static final String[] RAW_SOUNDS = {"melody_hijoz", "melody_bell", "melody_tong", "melody_signal"};
     public static final String[] RAW_NAMES = {"Hijoz ohangi", "Qo'ng'iroq", "Tong ohangi", "Qisqa signal"};
 
-    /** Bomdod, Quyosh, Peshin, Asr, Shom, Xufton, Saharlik, Iftor. */
+    /** Bomdod, Quyosh, Peshin, Asr, Shom, Xufton, Saharlik, Iftor, Zuho (standart: o'chiq). */
     private static final int[] DEFAULT_MODES = {MODE_SOUND, MODE_NOTIFY, MODE_SOUND, MODE_SOUND, MODE_SOUND, MODE_SOUND,
-            MODE_SOUND, MODE_SOUND};
+            MODE_SOUND, MODE_SOUND, MODE_OFF};
 
     private final SharedPreferences sp;
 

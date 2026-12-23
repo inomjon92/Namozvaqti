@@ -51,6 +51,7 @@ public class AlarmReceiver extends BroadcastReceiver {
         String text;
         if (i == Calc.SAHAR) text = "Og'iz yopish: " + Calc.hhmm(t[PrayTimes.FAJR]);
         else if (i == Calc.IFTOR) text = "Og'iz ochish: " + Calc.hhmm(t[PrayTimes.MAGHRIB]);
+        else if (i == Calc.ZUHO) text = "Soat " + Calc.hhmm(Calc.alertMinutes(i, t)) + " dan " + Calc.hhmm(Calc.zuhoEnd(t)) + " gacha";
         else text = "Soat " + Calc.hhmm(t[i]);
         Notifier.show(ctx, 20 + i, Calc.alertTitle(i, today), text);
         return false;

@@ -41,8 +41,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private static final int TAB_HOME = 0, TAB_MONTH = 1, TAB_RAMADAN = 2, TAB_SETTINGS = 3;
-    private static final String[] TAB_NAMES = {"Bosh sahifa", "Jadval", "Ro'za", "Sozlamalar"};
-    private static final String[] TAB_ICONS = {"\uD83C\uDFE0", "\uD83D\uDCC5", "\u263E", "\u2699\uFE0F"};
+    private static final String[] TAB_NAMES = {"Bosh", "Jadval", "Ro'za", "Sozlama"};
     private static final int REQ_NOTIF = 1, REQ_LOCATION = 2, REQ_RECORD = 3;
     private static final int REQ_RINGTONE = 100, REQ_FILE = 200;
 
@@ -142,48 +141,51 @@ public class MainActivity extends Activity {
         return s;
     }
 
-    /** Pastki menyu: alohida yashil gradient fon, yumaloq burchaklar, belgi + yozuv. */
+    /**
+     * Pastki menyu: ekran chetidan ajralib turadigan "suzuvchi" kapsula, to'q yashil gradient,
+     * tanlangan bo'lim oq kapsulada. Faqat yozuv, belgisiz.
+     */
     private View bottomBar() {
+        FrameLayout holder = new FrameLayout(this);
+        holder.setBackgroundColor(ui.bg);
+        holder.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(12));
         LinearLayout bar = ui.hbox();
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                ui.dark ? new int[]{0xFF0F3D2E, 0xFF06231A} : new int[]{0xFF0A7A57, 0xFF054733});
-        float r = ui.dp(26);
-        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                ui.dark ? new int[]{0xFF123F31, 0xFF0B2C22} : new int[]{0xFF0B6B4D, 0xFF06523A});
+        bg.setCornerRadius(ui.dp(40));
         bar.setBackground(bg);
-        bar.setElevation(ui.dp(10));
-        bar.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(10));
+        bar.setElevation(ui.dp(12));
+        bar.setPadding(ui.dp(6), ui.dp(6), ui.dp(6), ui.dp(6));
         for (int i = 0; i < TAB_NAMES.length; i++) {
             final int idx = i;
             boolean sel = i == tab;
-            int color = sel ? 0xFF054733 : Color.WHITE;
-            LinearLayout item = ui.vbox();
-            item.setGravity(Gravity.CENTER);
-            item.setMinimumHeight(ui.dp(68));
-            item.setPadding(ui.dp(2), ui.dp(6), ui.dp(2), ui.dp(6));
-            item.setBackground(sel ? ui.rounded(0xFFFFE08A, 0, 0, 18) : null);
-            TextView icon = ui.text(TAB_ICONS[i], 0, color, false, Gravity.CENTER);
-            icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
-            item.addView(icon);
-            TextView t = ui.text(TAB_NAMES[i], 0, color, true, Gravity.CENTER);
-            int size = (int) Math.min(20, Math.max(16, ui.sp(16)));
+            TextView t = ui.text(TAB_NAMES[i], 0, sel ? 0xFF06523A : 0xFFE8F5EF, true, Gravity.CENTER);
+            int size = (int) Math.min(22, Math.max(18, ui.sp(18)));
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
             t.setSingleLine(true);
             t.setMaxLines(1);
+            t.setLetterSpacing(0.02f);
             // Uzun yozuv ikki qatorga tushmasin: sig'maguncha kichrayadi.
-            t.setAutoSizeTextTypeUniformWithConfiguration(11, size, 1, TypedValue.COMPLEX_UNIT_SP);
-            item.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(26)));
-            item.setContentDescription(Tr.t(TAB_NAMES[i]));
-            item.setOnClickListener(new View.OnClickListener() {
+            t.setAutoSizeTextTypeUniformWithConfiguration(12, size, 1, TypedValue.COMPLEX_UNIT_SP);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(ui.dp(4), 0, ui.dp(4), 0);
+            t.setBackground(sel ? ui.rounded(Color.WHITE, 0, 0, 34) : null);
+            if (sel) t.setElevation(ui.dp(3));
+            t.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     tab = idx;
                     render();
                 }
             });
-            bar.addView(item, Ui.weight(1, ui.dp(3)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ui.dp(60), 1f);
+            lp.leftMargin = ui.dp(2);
+            lp.rightMargin = ui.dp(2);
+            bar.addView(t, lp);
         }
-        return bar;
+        holder.addView(bar);
+        return holder;
     }
 
     /** Yozuvni tanlash: lotin yoki kirill. Birinchi ochilishda va sozlamalarda. */
@@ -282,6 +284,13 @@ public class MainActivity extends Activity {
         if (cn[2] == 1) nextDay.add(Calendar.DAY_OF_MONTH, 1);
         int[] tn = cn[2] == 1 ? Calc.times(this, nextDay) : t;
         LinearLayout card = ui.card(ui.cardBg, 0, 0);
+        android.graphics.drawable.GradientDrawable hero = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                ui.dark ? new int[]{0xFF0E5A41, 0xFF0A3A2B} : new int[]{0xFF0C7A57, 0xFF054733});
+        hero.setCornerRadius(ui.dp(28));
+        card.setBackground(hero);
+        card.setElevation(ui.dp(6));
+        card.setPadding(ui.dp(20), ui.dp(20), ui.dp(20), ui.dp(22));
         card.setGravity(Gravity.CENTER_HORIZONTAL);
         card.addView(ui.text("Keyingi:", 22, ui.cardText, false, Gravity.CENTER));
         card.addView(ui.text(Calc.name(cn[1], nextDay), 36, ui.cardText, true, Gravity.CENTER));
@@ -301,7 +310,7 @@ public class MainActivity extends Activity {
             boolean past = (zuho ? zEnd <= mins : t[i] <= mins) && !isCurrent;
             LinearLayout row = ui.hbox();
             row.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10));
-            row.setBackground(isCurrent ? ui.rounded(ui.surface, ui.border, 4, 16) : ui.rounded(ui.bg, ui.surface, 2, 16));
+            row.setBackground(isCurrent ? ui.rounded(ui.bg, ui.border, 3, 22) : ui.rounded(ui.surface, 0, 0, 22));
             LinearLayout left = ui.vbox();
             left.addView(ui.text(zuho ? "Zuho" : Calc.name(i, now), 28, past ? ui.sub : ui.text, isCurrent));
             if (zuho) left.addView(ui.text(Calc.hhmm(zEnd) + " gacha", 20, ui.sub, false));

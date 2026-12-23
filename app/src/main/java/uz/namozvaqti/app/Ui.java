@@ -120,8 +120,8 @@ public final class Ui {
 
     public LinearLayout card(int fill, int stroke, int strokeDp) {
         LinearLayout l = vbox();
-        l.setBackground(rounded(fill, stroke, strokeDp, 20));
-        l.setPadding(dp(18), dp(14), dp(18), dp(14));
+        l.setBackground(rounded(fill, stroke, strokeDp, 24));
+        l.setPadding(dp(18), dp(16), dp(18), dp(16));
         return l;
     }
 

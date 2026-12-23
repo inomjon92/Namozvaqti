@@ -22,6 +22,11 @@ public final class Prefs {
         sp = c.getApplicationContext().getSharedPreferences("prefs", Context.MODE_PRIVATE);
     }
 
+    /** Yozuv: kirill (true) yoki lotin (false). Birinchi ochilishda so'raladi. */
+    public boolean scriptChosen() { return sp.contains("cyrillic"); }
+    public boolean cyrillic() { return sp.getBoolean("cyrillic", false); }
+    public void setCyrillic(boolean v) { sp.edit().putBoolean("cyrillic", v).apply(); }
+
     public boolean onboarded() { return sp.getBoolean("onboarded", false); }
     public void setOnboarded() { sp.edit().putBoolean("onboarded", true).apply(); }
 

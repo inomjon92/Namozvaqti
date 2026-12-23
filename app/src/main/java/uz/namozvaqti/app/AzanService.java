@@ -86,6 +86,7 @@ public class AzanService extends Service {
 
     private void startAsForeground(int prayer, boolean fullScreen) {
         Notifier.createChannels(this);
+        Tr.init(this);
         PendingIntent stop = PendingIntent.getService(this, 4,
                 new Intent(this, AzanService.class).setAction(ACTION_STOP),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -100,13 +101,13 @@ public class AzanService extends Service {
                 ? new Notification.Builder(this, Notifier.CH_AZAN)
                 : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
-                .setContentTitle(title)
-                .setContentText("To'xtatish uchun ovoz tugmasini bosing")
+                .setContentTitle(Tr.t(title))
+                .setContentText(Tr.t("To'xtatish uchun ovoz tugmasini bosing"))
                 .setOngoing(true)
                 .setCategory(Notification.CATEGORY_ALARM)
                 .setContentIntent(open)
                 .setDeleteIntent(stop)
-                .addAction(new Notification.Action.Builder(null, "TO'XTATISH", stop).build());
+                .addAction(new Notification.Action.Builder(null, Tr.t("TO'XTATISH"), stop).build());
         if (fullScreen) b.setFullScreenIntent(open, true);
         if (Build.VERSION.SDK_INT < 26) b.setPriority(Notification.PRIORITY_MAX);
         Notification n = b.build();

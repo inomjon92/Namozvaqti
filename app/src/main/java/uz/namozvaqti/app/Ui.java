@@ -22,6 +22,7 @@ public final class Ui {
     public Ui(Context ctx) {
         this.ctx = ctx;
         Prefs p = new Prefs(ctx);
+        Tr.init(ctx);
         dark = p.dark();
         scale = p.fontScale() / 100f;
         if (dark) {
@@ -64,7 +65,7 @@ public final class Ui {
 
     public TextView text(String s, float baseSp, int color, boolean bold, int gravity) {
         TextView t = new TextView(ctx);
-        t.setText(s);
+        t.setText(Tr.t(s));
         t.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(baseSp));
         t.setTextColor(color);
         t.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
@@ -85,7 +86,7 @@ public final class Ui {
     /** Katta tugma: kamida 64dp balandlik, yozuv 22sp dan. */
     public Button button(String label, boolean primary, View.OnClickListener l) {
         Button b = new Button(ctx);
-        b.setText(label);
+        b.setText(Tr.t(label));
         b.setAllCaps(false);
         b.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp(22));
         b.setTypeface(Typeface.DEFAULT_BOLD);

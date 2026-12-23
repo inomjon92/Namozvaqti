@@ -32,6 +32,9 @@ public final class Notifier {
 
     public static void show(Context ctx, int id, String title, String text) {
         createChannels(ctx);
+        Tr.init(ctx);
+        title = Tr.t(title);
+        text = Tr.t(text);
         PendingIntent open = PendingIntent.getActivity(ctx, 3, new Intent(ctx, MainActivity.class),
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26

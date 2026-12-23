@@ -64,7 +64,7 @@ public class AzanActivity extends Activity {
         }
 
         Button stop = new Button(this);
-        stop.setText("TO'XTATISH");
+        stop.setText(Tr.t("TO'XTATISH"));
         stop.setTextSize(ui.sp(34));
         stop.setTextColor(Color.BLACK);
         stop.setAllCaps(false);

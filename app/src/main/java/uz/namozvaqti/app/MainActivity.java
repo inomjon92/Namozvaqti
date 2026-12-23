@@ -7,11 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
-import android.hardware.GeomagneticField;
-import android.hardware.Sensor;
-import android.hardware.SensorEvent;
-import android.hardware.SensorEventListener;
-import android.hardware.SensorManager;
+import android.graphics.Color;
 import android.location.Location;
 import android.location.LocationListener;
 import android.location.LocationManager;
@@ -23,8 +19,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.provider.OpenableColumns;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
@@ -44,10 +38,11 @@ import java.io.File;
 import java.util.Calendar;
 import java.util.Locale;
 
-public class MainActivity extends Activity implements SensorEventListener {
+public class MainActivity extends Activity {
 
-    private static final int TAB_HOME = 0, TAB_MONTH = 1, TAB_RAMADAN = 2, TAB_QIBLA = 3, TAB_SETTINGS = 4;
-    private static final String[] TAB_NAMES = {"Bosh", "Jadval", "Ro'za", "Qibla", "Sozlama"};
+    private static final int TAB_HOME = 0, TAB_MONTH = 1, TAB_RAMADAN = 2, TAB_SETTINGS = 3;
+    private static final String[] TAB_NAMES = {"Bosh sahifa", "Jadval", "Ro'za", "Sozlamalar"};
+    private static final String[] TAB_ICONS = {"\uD83C\uDFE0", "\uD83D\uDCC5", "\u263E", "\u2699\uFE0F"};
     private static final int REQ_NOTIF = 1, REQ_LOCATION = 2, REQ_RECORD = 3;
     private static final int REQ_RINGTONE = 100, REQ_FILE = 200;
 
@@ -65,16 +60,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     private TextToSpeech tts;
     private final Recorder recorder = new Recorder();
 
-    private SensorManager sensors;
-    private CompassView compass;
-    private TextView compassText;
-    private float declination;
-    private float smoothHeading = Float.NaN;
-    private boolean wasAligned;
-    private boolean usingRotationVector;
-    private boolean needsCalibration;
-    private float[] gravity, geomagnetic;
-
     private final Runnable ticker = new Runnable() {
         @Override
         public void run() {
@@ -89,7 +74,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         prefs = new Prefs(this);
         Recorder.init(this);
         Notifier.createChannels(this);
-        sensors = (SensorManager) getSystemService(SENSOR_SERVICE);
         render();
         Scheduler.schedule(this);
     }
@@ -98,13 +82,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         handler.post(ticker);
-        if (tab == TAB_QIBLA) startCompass();
     }
 
     @Override
     protected void onPause() {
         handler.removeCallbacks(ticker);
-        stopCompass();
         super.onPause();
     }
 
@@ -119,13 +101,16 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void render() {
         ui = new Ui(this);
-        stopCompass();
         countdown = null;
         getWindow().setStatusBarColor(ui.bg);
         getWindow().setNavigationBarColor(ui.bg);
         View decor = getWindow().getDecorView();
         decor.setSystemUiVisibility(ui.dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
 
+        if (!prefs.scriptChosen()) {
+            setContentView(scriptPicker(true));
+            return;
+        }
         if (!prefs.onboarded()) {
             setContentView(scroll(onboarding()));
             return;
@@ -139,14 +124,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         switch (tab) {
             case TAB_MONTH: page = monthPage(); break;
             case TAB_RAMADAN: page = ramadanPage(); break;
-            case TAB_QIBLA: page = qiblaPage(); break;
             case TAB_SETTINGS: page = settingsPage(); break;
             default: page = homePage(); break;
         }
         content.addView(page);
         root.addView(bottomBar());
         setContentView(root);
-        if (tab == TAB_QIBLA) startCompass();
     }
 
     private ScrollView scroll(LinearLayout inner) {
@@ -159,34 +142,87 @@ public class MainActivity extends Activity implements SensorEventListener {
         return s;
     }
 
+    /** Pastki menyu: alohida yashil gradient fon, yumaloq burchaklar, belgi + yozuv. */
     private View bottomBar() {
         LinearLayout bar = ui.hbox();
-        bar.setBackgroundColor(ui.surface);
-        bar.setPadding(ui.dp(4), ui.dp(6), ui.dp(4), ui.dp(6));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                ui.dark ? new int[]{0xFF0F3D2E, 0xFF06231A} : new int[]{0xFF0A7A57, 0xFF054733});
+        float r = ui.dp(26);
+        bg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        bar.setBackground(bg);
+        bar.setElevation(ui.dp(10));
+        bar.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(10));
         for (int i = 0; i < TAB_NAMES.length; i++) {
             final int idx = i;
-            TextView t = ui.text(TAB_NAMES[i], 0, i == tab ? ui.btnText : ui.text, true, Gravity.CENTER);
-            // Pastki menyu yozuvi: 18sp dan, masshtab bilan o'sadi, lekin sig'ishi uchun 24sp bilan cheklangan.
-            int size = (int) Math.min(24, Math.max(18, ui.sp(18)));
+            boolean sel = i == tab;
+            int color = sel ? 0xFF054733 : Color.WHITE;
+            LinearLayout item = ui.vbox();
+            item.setGravity(Gravity.CENTER);
+            item.setMinimumHeight(ui.dp(68));
+            item.setPadding(ui.dp(2), ui.dp(6), ui.dp(2), ui.dp(6));
+            item.setBackground(sel ? ui.rounded(0xFFFFE08A, 0, 0, 18) : null);
+            TextView icon = ui.text(TAB_ICONS[i], 0, color, false, Gravity.CENTER);
+            icon.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+            item.addView(icon);
+            TextView t = ui.text(TAB_NAMES[i], 0, color, true, Gravity.CENTER);
+            int size = (int) Math.min(20, Math.max(16, ui.sp(16)));
             t.setTextSize(TypedValue.COMPLEX_UNIT_SP, size);
             t.setSingleLine(true);
             t.setMaxLines(1);
-            // Uzun yozuv (masalan, "Sozlama") ikki qatorga tushmasin: sig'maguncha kichrayadi.
-            t.setAutoSizeTextTypeUniformWithConfiguration(12, size, 1, TypedValue.COMPLEX_UNIT_SP);
-            t.setMinHeight(ui.dp(64));
-            t.setGravity(Gravity.CENTER);
-            t.setBackground(i == tab ? ui.rounded(ui.btnBg, 0, 0, 14) : null);
-            t.setContentDescription(TAB_NAMES[i] + " bo'limi");
-            t.setOnClickListener(new View.OnClickListener() {
+            // Uzun yozuv ikki qatorga tushmasin: sig'maguncha kichrayadi.
+            t.setAutoSizeTextTypeUniformWithConfiguration(11, size, 1, TypedValue.COMPLEX_UNIT_SP);
+            item.addView(t, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(26)));
+            item.setContentDescription(Tr.t(TAB_NAMES[i]));
+            item.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
                     tab = idx;
                     render();
                 }
             });
-            bar.addView(t, Ui.weight(1, ui.dp(2)));
+            bar.addView(item, Ui.weight(1, ui.dp(3)));
         }
         return bar;
+    }
+
+    /** Yozuvni tanlash: lotin yoki kirill. Birinchi ochilishda va sozlamalarda. */
+    private View scriptPicker(final boolean first) {
+        LinearLayout v = ui.vbox();
+        v.setGravity(Gravity.CENTER);
+        v.addView(ui.text("Yozuvni tanlang", 32, ui.text, true, Gravity.CENTER));
+        TextView cyr = new TextView(this);
+        cyr.setText("Ёзувни танланг");
+        cyr.setTextSize(TypedValue.COMPLEX_UNIT_SP, ui.sp(32));
+        cyr.setTextColor(ui.text);
+        cyr.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        cyr.setGravity(Gravity.CENTER);
+        add(v, cyr, 4);
+        Button lat = ui.button("Lotin\nNamoz vaqtlari", !prefs.cyrillic() || first, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                prefs.setCyrillic(false);
+                render();
+            }
+        });
+        lat.setText("Lotin\nNamoz vaqtlari");
+        lat.setMinHeight(ui.dp(120));
+        add(v, lat, 36);
+        Button kir = ui.button("", prefs.cyrillic() && !first, new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                prefs.setCyrillic(true);
+                render();
+            }
+        });
+        kir.setText("Кирилл\nНамоз вақтлари");
+        kir.setMinHeight(ui.dp(120));
+        if (first) {
+            kir.setTextColor(ui.btnText);
+            kir.setBackground(ui.rounded(ui.btnBg, 0, 0, 16));
+        }
+        add(v, kir, 16);
+        return scroll(v);
     }
 
     private TextView heading(String s) {
@@ -347,7 +383,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         else if (totalMin < 60) s = totalMin + " daqiqadan keyin";
         else if (totalMin % 60 == 0) s = (totalMin / 60) + " soatdan keyin";
         else s = (totalMin / 60) + " soat " + (totalMin % 60) + " daqiqadan keyin";
-        countdown.setText(s);
+        countdown.setText(Tr.t(s));
     }
 
     private void speakToday() {
@@ -489,12 +525,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         add(ic, alertRow(Calc.IFTOR), 8);
         add(v, ic, 8);
 
-        LinearLayout duo = ui.card(ui.surface, 0, 0);
-        duo.addView(ui.text("Saharlik duosi (niyat)", 22, ui.accentText, true));
-        duo.addView(ui.text("Navaytu an asuma sovma shahri ramazona minal fajri ilal mag'ribi, xolisan lillahi ta'ala. Allohu akbar.", 22, ui.text, false));
-        add(duo, ui.text("Iftorlik duosi", 22, ui.accentText, true), 10);
-        duo.addView(ui.text("Allohumma laka sumtu va bika amantu va 'alayka tavakkaltu va 'ala rizqika aftartu, fag'firli ya G'offaru ma qoddamtu va ma axxortu.", 22, ui.text, false));
-        add(v, duo, 12);
+        add(v, duaCard("\u263E  Saharlik duosi (niyat)",
+                "Navaytu an asuma sovma shahri ramazona minal fajri ilal mag'ribi, xolisan lillahi ta'ala. Allohu akbar.",
+                new int[]{0xFF1A2A6C, 0xFF2E3F8F}, Color.WHITE, 0xFFFFE08A), 14);
+        add(v, duaCard("\u2600  Iftorlik duosi",
+                "Allohumma laka sumtu va bika amantu va 'alayka tavakkaltu va 'ala rizqika aftartu, fag'firli ya G'offaru ma qoddamtu va ma axxortu.",
+                new int[]{0xFFFFE3A3, 0xFFFFC46B}, 0xFF3A2200, 0xFF7A3E00), 12);
 
         add(v, heading("Barcha kunlar"), 12);
         View todayCard = null;
@@ -551,124 +587,24 @@ public class MainActivity extends Activity implements SensorEventListener {
         return sv;
     }
 
+    /** Duo kartasi: o'z rangli gradient foni bilan (saharlik - tungi ko'k, iftor - shom tusi). */
+    private View duaCard(String title, String body, int[] colors, int textColor, int titleColor) {
+        LinearLayout c = ui.vbox();
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR, colors);
+        g.setCornerRadius(ui.dp(22));
+        c.setBackground(g);
+        c.setElevation(ui.dp(4));
+        c.setPadding(ui.dp(20), ui.dp(18), ui.dp(20), ui.dp(20));
+        c.addView(ui.text(title, 24, titleColor, true));
+        TextView t = ui.text(body, 23, textColor, false);
+        t.setLineSpacing(0, 1.25f);
+        add(c, t, 10);
+        return c;
+    }
+
     private Button toggleButton(String label, boolean on, View.OnClickListener l) {
         return ui.button((on ? "Yoqilgan: " : "O'chiq: ") + label, on, l);
-    }
-
-    // ---------------------------------------------------------------- Qibla
-
-    private View qiblaPage() {
-        LinearLayout v = ui.vbox();
-        Cities.City c = prefs.city();
-        float q = (float) PrayTimes.qiblaBearing(c.lat, c.lng);
-        v.addView(ui.text("Qibla", 32, ui.text, true, Gravity.CENTER));
-        v.addView(ui.text(c.name + " · shimoldan " + Math.round(q) + "°", 24, ui.sub, false, Gravity.CENTER));
-        compass = new CompassView(this, ui, q);
-        compass.setContentDescription("Qibla kompasi");
-        add(v, compass, 10);
-        compassText = ui.text("Telefonni tekis ushlang va strelka tepaga qaraguncha aylaning", 24, ui.text, true, Gravity.CENTER);
-        add(v, compassText, 8);
-        add(v, ui.text("Kompas noto'g'ri ko'rsatsa, telefonni havoda 8 raqami shaklida bir necha marta aylantiring.", 20, ui.sub, false, Gravity.CENTER), 12);
-        GeomagneticField g = new GeomagneticField((float) c.lat, (float) c.lng, 0, System.currentTimeMillis());
-        declination = g.getDeclination();
-        if (!hasCompass()) {
-            compassText.setText("Telefoningizda kompas (magnit datchigi) yo'q. Qibla shimoldan soat yo'nalishi bo'yicha "
-                    + Math.round(q) + "° da.");
-        }
-        return scroll(v);
-    }
-
-    private boolean hasCompass() {
-        return sensors != null && (sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR) != null
-                || sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD) != null);
-    }
-
-    /**
-     * Arzon telefonlarda giroskop bo'lmaydi va TYPE_ROTATION_VECTOR ishlamaydi,
-     * shuning uchun akselerometr + magnit datchigi ham ishlatiladi.
-     */
-    private void startCompass() {
-        if (sensors == null || compass == null) return;
-        gravity = null;
-        geomagnetic = null;
-        Sensor rv = sensors.getDefaultSensor(Sensor.TYPE_ROTATION_VECTOR);
-        Sensor acc = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        Sensor mag = sensors.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
-        if (rv != null) {
-            usingRotationVector = true;
-            sensors.registerListener(this, rv, SensorManager.SENSOR_DELAY_UI);
-        } else if (acc != null && mag != null) {
-            usingRotationVector = false;
-            sensors.registerListener(this, acc, SensorManager.SENSOR_DELAY_UI);
-            sensors.registerListener(this, mag, SensorManager.SENSOR_DELAY_UI);
-        }
-        // Magnit datchigi aniqligini kuzatish (kalibrovka kerakmi).
-        if (rv != null && mag != null) sensors.registerListener(this, mag, SensorManager.SENSOR_DELAY_NORMAL);
-    }
-
-    private void stopCompass() {
-        if (sensors != null) sensors.unregisterListener(this);
-        smoothHeading = Float.NaN;
-    }
-
-    @Override
-    public void onSensorChanged(SensorEvent e) {
-        if (compass == null || compassText == null) return;
-        int type = e.sensor.getType();
-        float[] rot = new float[9];
-        if (type == Sensor.TYPE_ROTATION_VECTOR) {
-            SensorManager.getRotationMatrixFromVector(rot, e.values);
-        } else if (usingRotationVector) {
-            return; // Faqat aniqlik uchun ro'yxatdan o'tgan magnit datchigi.
-        } else {
-            if (type == Sensor.TYPE_ACCELEROMETER) gravity = lowPass(e.values, gravity);
-            else if (type == Sensor.TYPE_MAGNETIC_FIELD) geomagnetic = lowPass(e.values, geomagnetic);
-            if (gravity == null || geomagnetic == null) return;
-            if (!SensorManager.getRotationMatrix(rot, null, gravity, geomagnetic)) return;
-        }
-        // Telefon tik ushlansa (ekran yuzga qaragan), o'qlarni almashtiramiz.
-        float[] o = new float[3];
-        SensorManager.getOrientation(rot, o);
-        if (Math.abs(Math.toDegrees(o[1])) > 50) {
-            float[] remapped = new float[9];
-            SensorManager.remapCoordinateSystem(rot, SensorManager.AXIS_X, SensorManager.AXIS_Z, remapped);
-            SensorManager.getOrientation(remapped, o);
-        }
-        float h = (float) ((Math.toDegrees(o[0]) + declination + 720) % 360);
-        if (Float.isNaN(smoothHeading)) smoothHeading = h;
-        float diff = ((h - smoothHeading + 540) % 360) - 180;
-        smoothHeading = (smoothHeading + diff * 0.2f + 360) % 360;
-        compass.setHeading(smoothHeading);
-        Cities.City c = prefs.city();
-        float q = (float) PrayTimes.qiblaBearing(c.lat, c.lng);
-        float off = ((q - smoothHeading + 540) % 360) - 180;
-        boolean aligned = Math.abs(off) < 5;
-        compass.setAligned(aligned);
-        if (needsCalibration) compassText.setText("Telefonni havoda 8 raqami shaklida aylantiring");
-        else if (aligned) compassText.setText("Qibla to'g'ri!");
-        else compassText.setText((off > 0 ? "O'ngga buriling: " : "Chapga buriling: ") + Math.round(Math.abs(off)) + "°");
-        if (aligned && !wasAligned) vibrate(150);
-        wasAligned = aligned;
-    }
-
-    private static float[] lowPass(float[] in, float[] out) {
-        if (out == null) return in.clone();
-        for (int i = 0; i < in.length && i < out.length; i++) out[i] = out[i] + 0.25f * (in[i] - out[i]);
-        return out;
-    }
-
-    @Override
-    public void onAccuracyChanged(Sensor sensor, int accuracy) {
-        if (sensor.getType() == Sensor.TYPE_MAGNETIC_FIELD) {
-            needsCalibration = accuracy <= SensorManager.SENSOR_STATUS_ACCURACY_LOW;
-        }
-    }
-
-    private void vibrate(long ms) {
-        Vibrator vb = (Vibrator) getSystemService(VIBRATOR_SERVICE);
-        if (vb == null) return;
-        if (Build.VERSION.SDK_INT >= 26) vb.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
-        else vb.vibrate(ms);
     }
 
     // ---------------------------------------------------------------- Sozlamalar
@@ -678,6 +614,28 @@ public class MainActivity extends Activity implements SensorEventListener {
         v.addView(ui.text("Sozlamalar", 32, ui.text, true, Gravity.CENTER));
 
         fontSection(v);
+
+        add(v, heading("Yozuv"), 18);
+        LinearLayout script = ui.hbox();
+        Button lat = ui.button("Lotin", !prefs.cyrillic(), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                prefs.setCyrillic(false);
+                render();
+            }
+        });
+        lat.setText("Lotin");
+        script.addView(lat, Ui.weight(1, ui.dp(4)));
+        Button kir = ui.button("", prefs.cyrillic(), new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                prefs.setCyrillic(true);
+                render();
+            }
+        });
+        kir.setText("Кирилл");
+        script.addView(kir, Ui.weight(1, ui.dp(4)));
+        add(v, script, 8);
 
         add(v, heading("Ko'rinish"), 18);
         LinearLayout theme = ui.hbox();
@@ -928,13 +886,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 File f = Recorder.file(prefs, prayer);
                 boolean has = f != null && f.exists() && f.length() > 0;
                 if (recorder.isRecording()) {
-                    status.setText("Yozilmoqda... gapiring");
+                    status.setText(Tr.t("Yozilmoqda... gapiring"));
                     status.setTextColor(0xFFC62828);
-                    rec.setText("To'xtatish");
+                    rec.setText(Tr.t("To'xtatish"));
                 } else {
-                    status.setText(has ? "Ovoz yozilgan" : "Hali yozilmagan");
+                    status.setText(Tr.t(has ? "Ovoz yozilgan" : "Hali yozilmagan"));
                     status.setTextColor(ui.accentText);
-                    rec.setText(has ? "Qaytadan yozish" : "Yozish");
+                    rec.setText(Tr.t(has ? "Qaytadan yozish" : "Yozish"));
                 }
                 listen.setEnabled(has && !recorder.isRecording());
                 listen.setAlpha(listen.isEnabled() ? 1f : 0.4f);
@@ -1329,6 +1287,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void toast(String s) {
-        Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+        Toast.makeText(this, Tr.t(s), Toast.LENGTH_LONG).show();
     }
 }
